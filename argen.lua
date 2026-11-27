@@ -178,6 +178,8 @@ local checkpoint_cursor = 0
 local has_changed = false
 local last_change_t = os.clock()
 
+local user_custom_action = nil
+
 local function should_display_arc_cursor()
   return (not has_arc) or (arc_size < ARCS)
 end
@@ -485,13 +487,17 @@ function init()
   if norns then
     sample.init_playback_folders()
     sample.init_params(ARCS)
-  end
+
+    local user_custom_action_path = norns.state.data.."user_custom_action.lua"
+    if util.file_exists(user_custom_action_path) then
+      user_custom_action = dofile(user_custom_action_path)
+    end
 
 
-  -- --------------------------------
-  -- voice init
+    -- --------------------------------
+    -- voice init
 
-  if norns then
+    if norns then
     sample.set_sefault_samples()
     oilcan.reset_all_rings_voice(ARCS)
   end
@@ -577,11 +583,27 @@ end
 -- ------------------------------------------------------------------------
 -- note trigger
 
-function note_trigger(r)
+-- find out if selected player targets a midi device
+function nb_player_is_midi(player)
+  -- NB; there might be more elegant ways to do this but if it works it works...
+  return (player.ch ~= nil)
+end
+
+
+function note_trigger(r, s)
   if sample.is_ring_outmode(r) then
     sample.play(r)
   elseif params:string("ring_out_mode_"..r) == "nb" then
     local player = params:lookup_param("ring_out_nb_voice_"..r):get_player()
+
+    -- current ring target is an nb player and is a midi device
+    -- and the user-definable callback exists
+    -- -> the user's callback takes overrides the default logic
+    if nb_player_is_midi(player) and user_custom_action ~= nil then
+      user_custom_action(player, r, s)
+      return
+    end
+
     local note = params:get("ring_out_nb_note_"..r)
     local vel = params:get("ring_out_nb_vel_"..r)
     local dur = params:get("ring_out_nb_dur_"..r)
@@ -664,7 +686,7 @@ function arc_quantized_trigger()
 
         if v == 1 then
           if radial_pos % ARC_SEGMENTS == 1 and not playback.is_ring_muted(r) then
-            note_trigger(r)
+            note_trigger(r, radial_pos)
             is_firing[r] = true
             last_firing[r] = os.clock()
           end
@@ -712,7 +734,7 @@ function arc_unquantized_trigger()
 
         if v == 1 then
           if radial_pos % ARC_SEGMENTS == 1 and not playback.is_ring_muted(r) then
-            note_trigger(r)
+            note_trigger(r, radial_pos)
             is_firing[r] = true
             last_firing[r] = os.clock()
           end
