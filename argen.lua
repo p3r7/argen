@@ -482,17 +482,16 @@ function init()
 
   nb:add_player_params()
 
+  local user_custom_action_path = norns.state.data.."user_custom_action.lua"
+  if util.file_exists(user_custom_action_path) then
+    user_custom_action = dofile(user_custom_action_path)
+  end
+
   playback.init_transport()
 
   if norns then
     sample.init_playback_folders()
     sample.init_params(ARCS)
-
-    local user_custom_action_path = norns.state.data.."user_custom_action.lua"
-    if util.file_exists(user_custom_action_path) then
-      user_custom_action = dofile(user_custom_action_path)
-    end
-
 
     -- --------------------------------
     -- voice init
