@@ -489,14 +489,13 @@ function init()
 
   playback.init_transport()
 
+  -- --------------------------------
+  -- voice init
+
   if norns then
     sample.init_playback_folders()
     sample.init_params(ARCS)
 
-    -- --------------------------------
-    -- voice init
-
-    if norns then
     sample.set_sefault_samples()
     oilcan.reset_all_rings_voice(ARCS)
   end
